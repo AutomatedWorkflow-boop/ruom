@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>นักอ่านนักซิ่ง ผจญภัยแม่กด</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --book-green:#2f5233;
+    --book-green-dark:#1c3620;
+    --gold:#e8b23d;
+    --gold-light:#ffd76a;
+    --page-cream:#fff8e7;
+    --page-cream2:#fdeecb;
+    --sky-top:#bfe3ff;
+    --sky-bottom:#ffe8c2;
+    --text-dark:#3b2a1a;
+    --correct-pop:#2f9e52;
+    --wrong-pop:#e8683f;
+    --accent-blue:#5aa9e6;
+    --accent-coral:#ff8c6b;
+    --accent-purple:#a06bd6;
+  }
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:radial-gradient(ellipse at 50% 15%, #3a5e42 0%, #203426 55%, #14201a 100%);
+    overflow:hidden;
+    font-family:'Mali', sans-serif;
+    color:var(--text-dark);
+    -webkit-tap-highlight-color:transparent;
+  }
+  #app{ position:relative; width:100%; height:100%; display:flex; align-items:center; justify-content:center; padding:14px; }
+  #book{
+    position:relative; display:flex; flex-direction:column; align-items:center;
+    padding:16px 16px 14px; border-radius:22px;
+    background:linear-gradient(180deg,var(--book-green) 0%, var(--book-green-dark) 100%);
+    box-shadow:0 0 0 3px var(--gold), 0 0 0 6px #17281b, 0 20px 55px rgba(0,0,0,0.55), inset 0 0 30px rgba(255,215,106,0.10);
+    max-height:100%;
+  }
+  #ribbon{
+    position:absolute; top:-4px; right:34px; width:22px; height:52px;
+    background:linear-gradient(180deg,#d94f5c,#a8323d);
+    clip-path: polygon(0 0,100% 0,100% 82%,50% 100%,0 82%);
+    box-shadow:0 2px 6px rgba(0,0,0,0.3); z-index:6;
+  }
+  #marquee{
+    font-family:'Mali', sans-serif; font-weight:800; font-size:19px; letter-spacing:0.5px;
+    margin-bottom:8px; text-align:center; color:var(--gold-light);
+    text-shadow:0 2px 0 #14200f, 0 0 14px rgba(255,215,106,0.35);
+    user-select:none;
+    background:linear-gradient(90deg,#ffd76a,#ff8c6b,#ffd76a);
+    background-size:200% auto;
+    -webkit-background-clip:text; background-clip:text;
+    animation:shimmerTitle 3s linear infinite;
+  }
+  @keyframes shimmerTitle{ to{ background-position:200% center; } }
+  #marquee span{ display:block; font-size:10px; font-weight:600; color:#cfe8cf; -webkit-text-fill-color:#cfe8cf; margin-top:3px; letter-spacing:1px; }
+
+  #screen-wrap{
+    position:relative; border-radius:14px; overflow:hidden;
+    box-shadow:0 0 0 5px var(--page-cream), 0 0 0 8px var(--gold), 0 10px 24px rgba(0,0,0,0.35);
+    background:var(--sky-top);
+  }
+  canvas#game{ display:block; width:auto; height:76vh; max-width:78vw; aspect-ratio:240/400; background:var(--sky-top); }
+  #vignette{ position:absolute; inset:0; pointer-events:none; box-shadow: inset 0 0 46px 10px rgba(50,30,10,0.18); border-radius:10px; }
+
+  /* HUD */
+  #hud{
+    position:absolute; top:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:8px 9px; font-family:'Mali', sans-serif; font-weight:700; font-size:11px;
+    pointer-events:none; color:#3b2a1a; gap:4px;
+  }
+  .hud-chip{
+    background:linear-gradient(180deg,rgba(255,248,231,0.96),rgba(255,238,203,0.96));
+    border:2px solid var(--gold); border-radius:10px; padding:4px 8px;
+    box-shadow:0 2px 4px rgba(0,0,0,0.2); text-align:center; min-width:52px;
+  }
+  .hud-chip .lbl{ font-size:8px; color:#8a6d3b; font-weight:600; }
+  .hud-chip .val{ font-size:14px; color:var(--book-green); }
+  #timer-chip.low .val{ color:#d9483c; animation:pulseTimer 0.6s infinite alternate; }
+  @keyframes pulseTimer{ from{transform:scale(1);} to{transform:scale(1.12);} }
+  #combo-chip{
+    position:absolute; top:40px; left:50%; transform:translateX(-50%) scale(0);
+    background:linear-gradient(180deg,#ffd76a,#ff8c6b);
+    border:2px solid #fff; border-radius:20px; padding:3px 12px;
+    font-weight:800; font-size:12px; color:#5a2e0a;
+    box-shadow:0 3px 8px rgba(0,0,0,0.3);
+    transition:transform 150ms cubic-bezier(.34,1.56,.64,1);
+    pointer-events:none; z-index:4; white-space:nowrap;
+  }
+  #combo-chip.show{ transform:translateX(-50%) scale(1); }
+
+  #progress-wrap{ position:absolute; left:0; right:0; bottom:0; padding:8px 9px 9px; pointer-events:none; }
+  #progress-label{ font-family:'Mali', sans-serif; font-weight:700; font-size:9px; color:#fff8e7; text-shadow:0 1px 2px rgba(0,0,0,0.5); margin-bottom:3px; text-align:center; }
+  #progress-bar-bg{ width:100%; height:12px; border-radius:8px; background:rgba(0,0,0,0.35); border:2px solid var(--gold); overflow:hidden; }
+  #progress-bar-fill{ height:100%; width:0%; background:linear-gradient(90deg,#ffd76a,#ff8c6b,#a06bd6); background-size:200% auto; transition:width 200ms ease; }
+
+  #help-btn{
+    position:absolute; top:8px; left:50%; transform:translateX(-50%);
+    width:24px; height:24px; border-radius:50%; border:2px solid var(--gold);
+    background:rgba(255,248,231,0.92); color:var(--book-green); font-weight:800; font-size:13px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:5;
+  }
+  #mute-btn{
+    position:absolute; top:8px; right:8px; width:26px; height:26px; border-radius:50%;
+    border:2px solid var(--gold); background:rgba(255,248,231,0.92); font-size:12px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:5;
+  }
+
+  .overlay{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:10px; background:rgba(255,248,231,0.97); text-align:center; padding:18px; transition:opacity 0.25s ease;
+    overflow-y:auto;
+  }
+  .overlay.hidden{ opacity:0; pointer-events:none; }
+  .title-big{ font-family:'Mali', sans-serif; font-weight:800; font-size:22px; line-height:1.35; color:var(--book-green); text-shadow:0 2px 0 #cfa94a; }
+  .rule-box{
+    background:linear-gradient(180deg,#fff,#fff6e0); border:2px dashed var(--gold); border-radius:12px;
+    padding:9px 13px; font-size:12.5px; line-height:1.85; color:var(--text-dark); max-width:230px;
+  }
+  .rule-box b.ok{ color:var(--correct-pop); }
+  .rule-box b.bad{ color:var(--wrong-pop); }
+  .rule-box b.gold{ color:#b8790f; }
+  .sub-text{ font-family:'Mali', sans-serif; font-weight:600; font-size:11px; color:#6b5636; line-height:1.7; }
+
+  .example-row{ display:flex; gap:8px; justify-content:center; margin:2px 0; }
+  .ex-card{
+    position:relative; width:52px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:13px; box-shadow:0 3px 6px rgba(0,0,0,0.2);
+  }
+  .ex-card.normal{ background:#fff8e7; border:2px solid var(--gold); color:#3b2a1a; }
+  .ex-card.special{
+    background:linear-gradient(120deg,#ffe9a8,#ffd76a,#fff3c4,#ffd76a);
+    background-size:250% auto; animation:shimmerGold 1.8s linear infinite;
+    border:2px solid #fff; color:#5a2e0a; box-shadow:0 0 10px rgba(255,215,106,0.8), 0 3px 6px rgba(0,0,0,0.25);
+  }
+  @keyframes shimmerGold{ to{ background-position:250% center; } }
+  .ex-card.wrong{ background:#eef1f5; border:2px solid #b9c2cc; color:#5c6773; }
+  .ex-badge{
+    position:absolute; top:-8px; right:-6px; font-size:9px; font-weight:800; padding:1px 5px; border-radius:8px;
+    box-shadow:0 2px 3px rgba(0,0,0,0.25); color:#fff;
+  }
+  .ex-card.normal .ex-badge{ background:var(--correct-pop); }
+  .ex-card.special .ex-badge{ background:#b8790f; }
+  .ex-card.wrong .ex-badge{ background:var(--wrong-pop); }
+
+  #start-btn, #retry-btn, #close-help{
+    font-family:'Mali', sans-serif; font-weight:800; font-size:14px; padding:11px 22px;
+    background:linear-gradient(180deg,#ffd76a,#e8b23d); color:#3b2a1a; border:none; border-radius:24px; cursor:pointer;
+    box-shadow:0 4px 0 #a97b1f;
+  }
+  #start-btn:active, #retry-btn:active, #close-help:active{ transform:translateY(3px); box-shadow:0 1px 0 #a97b1f; }
+
+  .score-recap{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  .score-recap .box{ background:#fff; border:2px solid var(--gold); border-radius:10px; padding:8px 12px; min-width:72px; }
+  .score-recap .box .n{ font-size:19px; font-weight:800; color:var(--book-green); }
+  .score-recap .box .l{ font-size:9px; color:#8a6d3b; font-weight:600; }
+  .newbest{ font-weight:800; color:var(--accent-coral); font-size:13px; }
+  #max-score-note{ font-size:10px; color:#8a6d3b; }
+
+  #footer-tip{ margin-top:6px; font-family:'Mali', sans-serif; font-weight:600; font-size:10px; color:#cfe8cf; text-align:center; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="book">
+    <div id="ribbon"></div>
+    <div id="marquee">นักอ่านนักซิ่ง<span>ผจญภัยมาตราแม่กด</span></div>
+    <div id="screen-wrap">
+      <canvas id="game" width="240" height="400"></canvas>
+      <div id="vignette"></div>
+
+      <div id="hud">
+        <div class="hud-chip"><div class="lbl">คะแนน</div><div class="val" id="score-value">0</div></div>
+        <div class="hud-chip" id="timer-chip"><div class="lbl">เวลา</div><div class="val" id="timer-value">2:00</div></div>
+      </div>
+      <div id="combo-chip">🔥 COMBO x0</div>
+
+      <button id="help-btn" title="วิธีเล่น">?</button>
+      <button id="mute-btn" title="ปิดเสียง">🔊</button>
+
+      <div id="progress-wrap">
+        <div id="progress-label">เก็บคำแม่กด <span id="progress-count">0</span>/20</div>
+        <div id="progress-bar-bg"><div id="progress-bar-fill"></div></div>
+      </div>
+
+      <div class="overlay" id="start-overlay">
+        <div class="title-big">🚗 นักอ่านนักซิ่ง</div>
+        <div class="rule-box">
+          ขับรถไปชน <b>คำที่เป็นแม่กด</b> (สะกดแล้วออกเสียง "ด")<br>
+          เจอคำแม่กด <b class="ok">+10 คะแนน</b><br>
+          เจอคำทองคำพิเศษ <b class="gold">+15 คะแนน</b> ✨<br>
+          เจอคำอื่น เช่น แม่กน แม่กม <b class="bad">-5 คะแนน</b><br>
+          ชนติดกันบ่อยๆ ได้ <b class="gold">COMBO คูณคะแนน!</b><br>
+          เก็บให้ครบ <b>20 คำ</b> ใน <b>2 นาที</b> คะแนนเต็ม <b>300</b>!
+        </div>
+        <div class="example-row">
+          <div class="ex-card normal">มด<span class="ex-badge">+10</span></div>
+          <div class="ex-card special">เพชร<span class="ex-badge">+15</span></div>
+          <div class="ex-card wrong">คน<span class="ex-badge">-5</span></div>
+        </div>
+        <div class="sub-text">🅰️🅳 บังคับเลี้ยว &nbsp; 🅆 เร่ง &nbsp; 🅂 ชะลอ &nbsp;·&nbsp; ยิ่งเล่นนาน รถยิ่งเร็ว!</div>
+        <button id="start-btn">▶ เริ่มเกม</button>
+      </div>
+
+      <div class="overlay hidden" id="help-overlay">
+        <div class="title-big" style="font-size:18px;">📖 วิธีเล่น</div>
+        <div class="rule-box" style="text-align:left;">
+          "แม่กด" คือคำที่มีตัวสะกดออกเสียง "ด" เช่น<br>
+          <b class="ok">มด · จัด · รถ · บาท · เกิด</b><br><br>
+          คำทองคำพิเศษ (หายาก แต้มเยอะ) เช่น<br>
+          <b class="gold">เพชร · ปราสาท · สมบัติ</b> ✨<br><br>
+          ส่วนคำที่ <b>ไม่ใช่</b>แม่กด เช่น<br>
+          <b class="bad">คน (แม่กน) · นม (แม่กม)</b><br><br>
+          ชนคำแม่กดติดกันหลายๆ คำ จะได้ <b class="gold">คอมโบ</b> คูณคะแนนเพิ่มขึ้น!
+        </div>
+        <div class="example-row">
+          <div class="ex-card normal">จัด<span class="ex-badge">+10</span></div>
+          <div class="ex-card special">มงกุฎ<span class="ex-badge">+15</span></div>
+          <div class="ex-card wrong">ลม<span class="ex-badge">-5</span></div>
+        </div>
+        <button id="close-help">เข้าใจแล้ว!</button>
+      </div>
+
+      <div class="overlay hidden" id="gameover-overlay">
+        <div class="title-big" id="result-title">🎉 เก่งมาก!</div>
+        <div class="score-recap">
+          <div class="box"><div class="n" id="final-score">0</div><div class="l">คะแนนรวม</div></div>
+          <div class="box"><div class="n" id="final-correct">0</div><div class="l">คำที่ถูก</div></div>
+          <div class="box"><div class="n" id="final-wrong">0</div><div class="l">คำที่ผิด</div></div>
+          <div class="box"><div class="n" id="final-combo">0</div><div class="l">คอมโบสูงสุด</div></div>
+        </div>
+        <div id="max-score-note">จากคะแนนเต็ม 300</div>
+        <div class="newbest hidden" id="newbest-badge">⭐ คะแนนสูงสุดใหม่! ⭐</div>
+        <button id="retry-btn">↻ เล่นอีกครั้ง</button>
+      </div>
+    </div>
+    <div id="footer-tip">กด ENTER เพื่อเริ่ม/เล่นใหม่ · M ปิดเสียง</div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================== WORD DATA ============================== */
+// คำแม่กดพิเศษ (สีทอง +15) — คำธีมผจญภัย/สมบัติ
+const SPECIAL_WORDS = ["กษัตริย์","มงกุฎ","ปราสาท","มรกต","เพชร","สมบัติ","ครุฑ","ทูต"];
+// แม่กด: ตัวสะกดออกเสียง "ด" (จ ฉ ช ซ ฎ ฏ ฐ ฑ ฒ ด ต ถ ท ธ ศ ษ ส)
+const CORRECT_WORDS = [
+  "มด","จัด","ปิด","คิด","ผิด","กด","งด","สด","ขาด","พูด","ตัด","จอด","เผ็ด","สวด","หมด","แปด","เกิด","วัด","ลด","ยืด",
+  "มืด","รอด","ฉลาด","ผุด","จืด","ขุด","ปอด","ลอด","กวด","ปลด","พลาด","บาด","ฝืด","ฟาด","ราด","หวด","ปวด","ผัด","มัด","ยัด",
+  "รัด","หมัด","กราด","ลาด","ปาด","อวด","งวด","ทวด","กรวด","ซด","ทด","ฝาด",
+  "กิจ","ตรวจ","ตำรวจ","พินิจ","เท็จ","สมเด็จ","ดุจ",
+  "บวช","ก๊าซ","กฎ","ปรากฏ","อิฐ","อูฐ",
+  "เหตุ","จิต","มิตร","ประวัติ","รถ",
+  "บาท","โอวาท","มารยาท","ประมาท","โกรธ","พุธ","อาวุธ",
+  "เศษ","อากาศ","ประเทศ","กระดาษ","พิเศษ","ตรุษ","รส","โอกาส"
+];
+// คำหลอก: แม่กน (น ญ ณ ร ล) และ แม่กม (ม / สระอำ)
+const WRONG_WORDS = [
+  "คน","บ้าน","วัน","นอน","กิน","ฝน","จีน","เดือน","ยืน","ขวาน","จาน","ขาน","หวาน","ก้าน","ทาน","บิน","ปีน","ตื่น","คืน","ผัน",
+  "หัน","กวน","ชวน","ป่วน","ฟัน","ขน","จน","ต้น","เล่น","เต้น","เย็น","หมื่น","พื้น","ซ่อน","สอน","ก่อน","ตอน","สำคัญ","คุณ","บริเวณ",
+  "ทหาร","อาหาร","พร","นคร","อักษร","ละคร","ผล","ตำบล","กังวล","มัน","วาน","บาน","ปัน","เขียน","อ่าน","เตือน",
+  "นม","ลม","ต้ม","ห้าม","ยิ้ม","ก้ม","หอม","ตาม","ริม","น้ำ","ดำ","ทำ","คำ","จำ","ล้อม","ยาม","นาม","งาม","ความ","กลม",
+  "จม","ชม","ปม","ผอม","สม","อิ่ม","พรม","ลืม","ร่ำ","ค่ำ","ต่ำ","ซ้ำ","ล้ำ","นำ","ข่ม","ดม","ชิม","อม"
+];
+
+/* ============================== CONFIG ============================== */
+const LOGICAL_W = 240, LOGICAL_H = 400;
+const ROAD_X0 = 20, ROAD_X1 = 220, ROAD_W = ROAD_X1 - ROAD_X0;
+const PLAYER_Y = LOGICAL_H - 78;
+const GOAL_CORRECT = 20;
+const GAME_DURATION = 120;
+const MAX_SCORE = 300;
+const SPECIAL_CHANCE = 0.16;
+
+const PLAYER_CFG = {
+  w: 34, h: 46,
+  cruiseSpeed: 78, minSpeed: 34, maxSpeed: 148,
+  accel: 120, decel: 150, returnRate: 60,
+  lateralAccel: 560, lateralFriction: 950, maxVx: 230, maxTilt: 0.30
+};
+const RAMP_RATE = 0.55, RAMP_CAP = 95;
+function dynCruise(){ return Math.min(PLAYER_CFG.cruiseSpeed+RAMP_CAP, PLAYER_CFG.cruiseSpeed + elapsed*RAMP_RATE); }
+function dynMax(){ return Math.min(PLAYER_CFG.maxSpeed+RAMP_CAP, PLAYER_CFG.maxSpeed + elapsed*RAMP_RATE); }
+
+/* ============================== CANVAS SETUP ============================== */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+/* ============================== AUDIO ENGINE ============================== */
+const Audio_ = (function(){
+  let actx=null, master=null, musicGain=null, sfxGain=null, running=false, muted=false, schedulerId=null, nextNoteTime=0, step=0;
+  const STEP_DUR = (60/86)/2;
+  const MELODY = [523.25,0,587.33,0,659.25,0,523.25,0,783.99,0,659.25,0,587.33,0,0,0];
+  const PAD_CHORDS = [ [261.63,329.63,392.00], [220.00,261.63,329.63] ];
+
+  function init(){
+    if(actx) return;
+    actx = new (window.AudioContext||window.webkitAudioContext)();
+    master = actx.createGain(); master.gain.value=0.7; master.connect(actx.destination);
+    musicGain = actx.createGain(); musicGain.gain.value=0.5; musicGain.connect(master);
+    sfxGain = actx.createGain(); sfxGain.gain.value=0.85; sfxGain.connect(master);
+  }
+  function bell(time, freq, dur, gainVal){
+    const o = actx.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(freq,time);
+    const g = actx.createGain(); g.gain.setValueAtTime(0.0001,time);
+    g.gain.linearRampToValueAtTime(gainVal, time+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, time+dur);
+    o.connect(g); g.connect(musicGain); o.start(time); o.stop(time+dur+0.05);
+  }
+  function pad(time, freqs, dur){
+    freqs.forEach(f=>{
+      const o = actx.createOscillator(); o.type='triangle'; o.frequency.value=f;
+      const g = actx.createGain(); g.gain.setValueAtTime(0.0001,time);
+      g.gain.linearRampToValueAtTime(0.03, time+0.6);
+      g.gain.linearRampToValueAtTime(0.0001, time+dur);
+      const filt = actx.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=1200;
+      o.connect(filt); filt.connect(g); g.connect(musicGain);
+      o.start(time); o.stop(time+dur+0.1);
+    });
+  }
+  let barCounter=0;
+  function scheduler(){
+    while(nextNoteTime < actx.currentTime + 0.12){
+      const note = MELODY[step % MELODY.length];
+      if(note>0) bell(nextNoteTime, note, STEP_DUR*1.6, 0.10);
+      if(step % 16 === 0){ pad(nextNoteTime, PAD_CHORDS[barCounter%2], STEP_DUR*16*0.98); barCounter++; }
+      step++;
+      nextNoteTime += STEP_DUR;
+    }
+  }
+  function start(){
+    init();
+    if(actx.state==='suspended') actx.resume();
+    if(running) return;
+    running=true; nextNoteTime = actx.currentTime+0.05; step=0; barCounter=0;
+    schedulerId = setInterval(scheduler, 30);
+  }
+  function stop(){ if(schedulerId){ clearInterval(schedulerId); schedulerId=null; } running=false; }
+  function correctSfx(pitchBoost){
+    if(!actx) return;
+    const t = actx.currentTime;
+    const b = pitchBoost||0;
+    [880,1108,1318].forEach((f,i)=>bell(t+i*0.06, f*(1+b*0.06), 0.28, 0.16));
+  }
+  function specialSfx(){
+    if(!actx) return;
+    const t = actx.currentTime;
+    [988,1245,1568,1976].forEach((f,i)=>bell(t+i*0.05, f, 0.35, 0.17));
+  }
+  function wrongSfx(){
+    if(!actx) return;
+    const t = actx.currentTime;
+    const o = actx.createOscillator(); o.type='sine';
+    o.frequency.setValueAtTime(300,t); o.frequency.exponentialRampToValueAtTime(160,t+0.25);
+    const g = actx.createGain(); g.gain.setValueAtTime(0.18,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.28);
+    o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.3);
+  }
+  function winSfx(){
+    if(!actx) return;
+    const t = actx.currentTime;
+    [523.25,659.25,783.99,1046.5].forEach((f,i)=>bell(t+i*0.12, f, 0.4, 0.18));
+  }
+  function timeUpSfx(){
+    if(!actx) return;
+    const t = actx.currentTime;
+    [523.25,392.00].forEach((f,i)=>bell(t+i*0.15, f, 0.4, 0.14));
+  }
+  function click(){
+    init();
+    if(actx.state==='suspended') actx.resume();
+    const t = actx.currentTime;
+    const o = actx.createOscillator(); o.type='sine';
+    o.frequency.setValueAtTime(500,t); o.frequency.exponentialRampToValueAtTime(700,t+0.06);
+    const g = actx.createGain(); g.gain.setValueAtTime(0.001,t); g.gain.linearRampToValueAtTime(0.16,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
+    o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.1);
+  }
+  function setMuted(m){ muted=m; if(master) master.gain.setTargetAtTime(m?0:0.7, actx?actx.currentTime:0, 0.05); }
+  return { start, stop, correctSfx, specialSfx, wrongSfx, winSfx, timeUpSfx, click, setMuted, get muted(){return muted;} };
+})();
+
+/* ============================== INPUT ============================== */
+const keys = {};
+window.addEventListener('keydown', (e)=>{
+  const k = e.key.toLowerCase();
+  if(['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) e.preventDefault();
+  keys[k]=true;
+  if(k==='enter'){
+    if(state===STATE.START) startGame();
+    else if(state===STATE.GAMEOVER) startGame();
+  }
+  if(k==='m') toggleMute();
+});
+window.addEventListener('keyup',(e)=>{ keys[e.key.toLowerCase()]=false; });
+function isDown(...names){ return names.some(n=>keys[n]); }
+
+/* ============================== STATE ============================== */
+const STATE = { START:'start', PLAYING:'playing', GAMEOVER:'gameover' };
+let state = STATE.START;
+let player, cards, particles, floaters, sparkles;
+let score=0, correctCount=0, wrongCount=0, hiScore=0, combo=0, maxCombo=0;
+let spawnTimer=0, timeLeft=GAME_DURATION;
+let elapsed=0, bgOffset=0;
+let recentWords=[];
+let comboChipTimer=0;
+
+try{ hiScore = parseInt(localStorage.getItem('maeKodHiScore')||'0',10) || 0; }catch(e){ hiScore=0; }
+
+for(let i=0;i<22;i++){ (sparkles=sparkles||[]).push({ x:Math.random()*LOGICAL_W, y:Math.random()*LOGICAL_H*0.5, phase:Math.random()*Math.PI*2, speed:0.6+Math.random()*1.2 }); }
+
+function resetGame(){
+  player = { x:(ROAD_X0+ROAD_X1)/2, y:PLAYER_Y, vx:0, tilt:0, speed:PLAYER_CFG.cruiseSpeed, w:PLAYER_CFG.w, h:PLAYER_CFG.h };
+  cards=[]; particles=[]; floaters=[];
+  score=0; correctCount=0; wrongCount=0; combo=0; maxCombo=0;
+  spawnTimer=0.5; timeLeft=GAME_DURATION; elapsed=0; recentWords=[]; comboChipTimer=0;
+}
+function startGame(){
+  resetGame();
+  state = STATE.PLAYING;
+  document.getElementById('start-overlay').classList.add('hidden');
+  document.getElementById('gameover-overlay').classList.add('hidden');
+  document.getElementById('help-overlay').classList.add('hidden');
+  document.getElementById('combo-chip').classList.remove('show');
+  Audio_.start();
+}
+function endGame(reason){
+  state = STATE.GAMEOVER;
+  Audio_.stop();
+  if(reason==='win') Audio_.winSfx(); else Audio_.timeUpSfx();
+  const finalScore = Math.round(score);
+  let isNew=false;
+  if(finalScore>hiScore){ hiScore=finalScore; isNew=true; try{ localStorage.setItem('maeKodHiScore', String(hiScore)); }catch(e){} }
+  document.getElementById('result-title').textContent = reason==='win' ? '🎉 เก็บครบ 20 คำแล้ว!' : '⏰ หมดเวลา!';
+  document.getElementById('final-score').textContent = finalScore;
+  document.getElementById('final-correct').textContent = correctCount;
+  document.getElementById('final-wrong').textContent = wrongCount;
+  document.getElementById('final-combo').textContent = maxCombo;
+  document.getElementById('newbest-badge').classList.toggle('hidden', !isNew);
+  setTimeout(()=>{ document.getElementById('gameover-overlay').classList.remove('hidden'); }, 300);
+}
+
+/* ============================== SPAWNING ============================== */
+function pickWord(pool){
+  let word, tries=0;
+  do{ word = pool[Math.floor(Math.random()*pool.length)]; tries++; }
+  while(recentWords.includes(word) && tries<8);
+  recentWords.push(word); if(recentWords.length>6) recentWords.shift();
+  return word;
+}
+function spawnCard(){
+  const isCorrect = Math.random() < 0.55;
+  let word, special=false;
+  if(isCorrect){
+    special = Math.random() < SPECIAL_CHANCE;
+    word = special ? pickWord(SPECIAL_WORDS) : pickWord(CORRECT_WORDS);
+  } else {
+    word = pickWord(WRONG_WORDS);
+  }
+  const w = Math.max(42, 20 + word.length*13);
+  const h = 30;
+  const x = ROAD_X0 + w/2 + Math.random()*(ROAD_W - w);
+  cards.push({ word, isCorrect, special, x, y:-h, w, h, sway: Math.random()*Math.PI*2, hit:false });
+}
+
+/* ============================== PARTICLES ============================== */
+function spawnBurst(x,y,colors,n){
+  for(let i=0;i<n;i++){
+    const ang = Math.random()*Math.PI*2, spd=30+Math.random()*100;
+    particles.push({ x,y, vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd - 30, life:0.5+Math.random()*0.4, maxLife:0.9, color:colors[Math.floor(Math.random()*colors.length)], size:3+Math.random()*3 });
+  }
+}
+function spawnFloater(x,y,text,color,big){ floaters.push({ x,y,text,color,life:1.0,maxLife:1.0,big:!!big }); }
+function spawnExhaust(speedRatio){
+  particles.push({ x:player.x+(Math.random()*8-4), y:player.y+player.h*0.42, vx:(Math.random()*16-8), vy:40+Math.random()*20, life:0.4, maxLife:0.4, color:'rgba(255,255,255,0.55)', size:3 });
+  if(speedRatio>0.72 && Math.random()<0.5){
+    particles.push({ x:player.x+(Math.random()*10-5), y:player.y+player.h*0.42, vx:(Math.random()*10-5), vy:70+Math.random()*30, life:0.35, maxLife:0.35, color:'#ffd76a', size:2.4 });
+  }
+}
+
+/* ============================== UPDATE ============================== */
+function update(dt){
+  elapsed += dt; bgOffset += dt;
+
+  if(state !== STATE.PLAYING){ updateParticles(dt); return; }
+
+  timeLeft -= dt;
+  if(timeLeft<=0){ timeLeft=0; endGame('time'); }
+
+  if(isDown('a','arrowleft')) player.vx -= PLAYER_CFG.lateralAccel*dt;
+  if(isDown('d','arrowright')) player.vx += PLAYER_CFG.lateralAccel*dt;
+  if(!isDown('a','arrowleft','d','arrowright')){
+    const f = PLAYER_CFG.lateralFriction*dt;
+    if(player.vx>0) player.vx=Math.max(0,player.vx-f); else if(player.vx<0) player.vx=Math.min(0,player.vx+f);
+  }
+  player.vx = Math.max(-PLAYER_CFG.maxVx, Math.min(PLAYER_CFG.maxVx, player.vx));
+  player.x += player.vx*dt;
+  const halfW = player.w*0.42;
+  if(player.x<ROAD_X0+halfW){ player.x=ROAD_X0+halfW; player.vx=Math.max(0,player.vx*0.2); }
+  if(player.x>ROAD_X1-halfW){ player.x=ROAD_X1-halfW; player.vx=Math.min(0,player.vx*0.2); }
+  player.tilt = Math.max(-PLAYER_CFG.maxTilt, Math.min(PLAYER_CFG.maxTilt, player.vx/PLAYER_CFG.maxVx*PLAYER_CFG.maxTilt));
+
+  const cruise = dynCruise(), maxSp = dynMax();
+  if(isDown('w','arrowup')) player.speed = Math.min(maxSp, player.speed+PLAYER_CFG.accel*dt);
+  else if(isDown('s','arrowdown')) player.speed = Math.max(PLAYER_CFG.minSpeed, player.speed-PLAYER_CFG.decel*dt);
+  else {
+    if(player.speed<cruise) player.speed=Math.min(cruise, player.speed+PLAYER_CFG.returnRate*dt);
+    else if(player.speed>cruise) player.speed=Math.max(cruise, player.speed-PLAYER_CFG.returnRate*dt);
+  }
+  const speedRatio = Math.min(1, player.speed/maxSp);
+  if(Math.random()<0.35) spawnExhaust(speedRatio);
+
+  spawnTimer -= dt;
+  if(spawnTimer<=0){ spawnCard(); spawnTimer = Math.max(0.6, 1.05 - elapsed*0.002) + Math.random()*0.5; }
+
+  for(let i=cards.length-1;i>=0;i--){
+    const c = cards[i];
+    c.y += player.speed*dt;
+    if(!c.hit && rectsOverlap(player.x-halfW, player.y-player.h*0.42, player.w*0.84, player.h*0.84, c.x-c.w/2, c.y-c.h/2, c.w, c.h)){
+      c.hit = true;
+      if(c.isCorrect){
+        correctCount++; combo++; maxCombo = Math.max(maxCombo, combo);
+        const mult = combo>=7?2.0: combo>=5?1.5: combo>=3?1.2:1.0;
+        const base = c.special ? 15 : 10;
+        const pts = Math.round(base*mult);
+        score = Math.max(0, score+pts);
+        spawnFloater(c.x, c.y, '+'+pts, c.special?'#b8790f':'#2f9e52', c.special);
+        spawnBurst(c.x,c.y, c.special?['#ffd76a','#fff3c4','#ff8c6b']:['#ffd76a','#2f9e52','#fff'], c.special?24:16);
+        if(c.special) Audio_.specialSfx(); else Audio_.correctSfx(combo);
+        if(combo>=3){
+          const chip = document.getElementById('combo-chip');
+          chip.textContent = '🔥 COMBO x'+combo+' (x'+mult.toFixed(1)+')';
+          chip.classList.add('show'); comboChipTimer = 1.1;
+        }
+        if(correctCount>=GOAL_CORRECT){ cards.splice(i,1); endGame('win'); return; }
+      } else {
+        wrongCount++; combo=0;
+        document.getElementById('combo-chip').classList.remove('show');
+        score = Math.max(0, score-5);
+        spawnFloater(c.x, c.y, '-5', '#e8683f', false);
+        spawnBurst(c.x,c.y, ['#bbb','#e8683f'], 10);
+        Audio_.wrongSfx();
+      }
+      cards.splice(i,1); continue;
+    }
+    if(c.y - c.h/2 > LOGICAL_H + 20) cards.splice(i,1);
+  }
+
+  if(comboChipTimer>0){ comboChipTimer-=dt; if(comboChipTimer<=0) document.getElementById('combo-chip').classList.remove('show'); }
+
+  updateParticles(dt);
+  for(let i=floaters.length-1;i>=0;i--){ const f=floaters[i]; f.life-=dt; f.y-=20*dt; if(f.life<=0) floaters.splice(i,1); }
+
+  document.getElementById('score-value').textContent = Math.round(score);
+  const mm = Math.floor(timeLeft/60), ss = Math.floor(timeLeft%60);
+  document.getElementById('timer-value').textContent = mm+':'+String(ss).padStart(2,'0');
+  document.getElementById('timer-chip').classList.toggle('low', timeLeft<=20);
+  document.getElementById('progress-count').textContent = correctCount;
+  document.getElementById('progress-bar-fill').style.width = Math.min(100,(correctCount/GOAL_CORRECT)*100)+'%';
+}
+function updateParticles(dt){
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=60*dt; p.life-=dt; p.vx*=0.97;
+    if(p.life<=0) particles.splice(i,1);
+  }
+}
+function rectsOverlap(ax,ay,aw,ah,bx,by,bw,bh){ return ax<bx+bw && ax+aw>bx && ay<by+bh && ay+ah>by; }
+
+/* ============================== RENDER ============================== */
+function render(){
+  ctx.clearRect(0,0,LOGICAL_W,LOGICAL_H);
+  drawSky();
+  drawHills();
+  drawRoad();
+  drawScenery();
+
+  cards.forEach(c=>{
+    const sway = Math.sin(elapsed*2.2 + c.sway)*3;
+    drawCard(c.x+sway, c.y, c.w, c.h, c.word, c.special);
+  });
+
+  particles.forEach(p=>{
+    ctx.globalAlpha = Math.max(0,p.life/p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  if(state===STATE.PLAYING || state===STATE.GAMEOVER) drawCar();
+
+  floaters.forEach(f=>{
+    ctx.globalAlpha = Math.max(0,f.life/f.maxLife);
+    ctx.font = (f.big?'800 18px ':'800 15px ')+'Mali, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = f.color;
+    ctx.lineWidth=3; ctx.strokeStyle='rgba(255,255,255,0.85)';
+    ctx.strokeText(f.text, f.x, f.y - (f.big?4:0));
+    ctx.fillText(f.text, f.x, f.y - (f.big?4:0));
+  });
+  ctx.globalAlpha = 1;
+}
+
+function drawSky(){
+  const grad = ctx.createLinearGradient(0,0,0,LOGICAL_H*0.55);
+  grad.addColorStop(0,'#bfe3ff'); grad.addColorStop(1,'#ffe8c2');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,LOGICAL_W,LOGICAL_H*0.55);
+
+  drawSunRays();
+  ctx.fillStyle = '#ffd76a';
+  ctx.beginPath(); ctx.arc(LOGICAL_W-42, 46, 22, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha=0.5; ctx.fillStyle='#fff2c2';
+  ctx.beginPath(); ctx.arc(LOGICAL_W-42, 46, 30, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha=1;
+
+  for(let i=0;i<3;i++){
+    const t = ((i/3) + (bgOffset*0.02))%1;
+    const cx = t*(LOGICAL_W+60)-30, cy = 30+i*26;
+    drawCloud(cx,cy,0.7+i*0.15);
+  }
+  for(let i=0;i<2;i++){
+    const t = elapsed*0.6+i*3;
+    const bx = 40+i*140+Math.sin(t)*14, by = 90+i*30+Math.cos(t*1.3)*8;
+    drawButterfly(bx,by,elapsed*10);
+  }
+  sparkles.forEach(s=>{
+    const a = 0.25+0.35*Math.abs(Math.sin(elapsed*s.speed+s.phase));
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#fff8e7';
+    ctx.beginPath(); ctx.arc(s.x, s.y, 1.1, 0, Math.PI*2); ctx.fill();
+  });
+  ctx.globalAlpha=1;
+}
+function drawSunRays(){
+  const cx = LOGICAL_W-42, cy = 46;
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(elapsed*0.06);
+  ctx.globalAlpha = 0.16; ctx.fillStyle='#fff3c4';
+  for(let i=0;i<8;i++){
+    ctx.save(); ctx.rotate(i*Math.PI/4);
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-6,-52); ctx.lineTo(6,-52); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore(); ctx.globalAlpha=1;
+}
+function drawCloud(x,y,scale){
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  [[0,0,12],[10,-5,9],[-11,-4,9],[18,2,7],[-19,3,7]].forEach(([dx,dy,r])=>{
+    ctx.beginPath(); ctx.arc(x+dx*scale, y+dy*scale, r*scale, 0, Math.PI*2); ctx.fill();
+  });
+}
+function drawButterfly(x,y,t){
+  const flap = Math.sin(t*0.3)*0.5+0.5;
+  ctx.save(); ctx.translate(x,y);
+  ctx.fillStyle = '#ff8c6b';
+  ctx.beginPath(); ctx.ellipse(-3, 0, 3+flap*2, 4, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#5aa9e6';
+  ctx.beginPath(); ctx.ellipse(3, 0, 3+flap*2, 4, 0, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function drawHills(){
+  const horizonY = LOGICAL_H*0.55;
+  ctx.fillStyle = '#8fd19e';
+  ctx.beginPath(); ctx.moveTo(0,horizonY);
+  for(let x=0;x<=LOGICAL_W;x+=20){ ctx.lineTo(x, horizonY-8-Math.sin(x*0.02+1)*10); }
+  ctx.lineTo(LOGICAL_W,horizonY+30); ctx.lineTo(0,horizonY+30); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(0,horizonY-8);
+  for(let x=0;x<=LOGICAL_W;x+=20){ ctx.lineTo(x, horizonY-8-Math.sin(x*0.02+1)*10); }
+  ctx.stroke();
+
+  ctx.fillStyle = '#5fae78';
+  ctx.beginPath(); ctx.moveTo(0,horizonY+6);
+  for(let x=0;x<=LOGICAL_W;x+=20){ ctx.lineTo(x, horizonY+4-Math.sin(x*0.03+3)*7); }
+  ctx.lineTo(LOGICAL_W,horizonY+30); ctx.lineTo(0,horizonY+30); ctx.closePath(); ctx.fill();
+}
+function drawRoad(){
+  const horizonY = LOGICAL_H*0.55;
+  ctx.beginPath();
+  ctx.moveTo(ROAD_X0-30, LOGICAL_H); ctx.lineTo(ROAD_X1+30, LOGICAL_H);
+  ctx.lineTo(LOGICAL_W/2+16, horizonY); ctx.lineTo(LOGICAL_W/2-16, horizonY);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0,horizonY,0,LOGICAL_H);
+  grad.addColorStop(0,'#eccf9d'); grad.addColorStop(1,'#d9b783');
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.strokeStyle = '#b98c53'; ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(ROAD_X0-30, LOGICAL_H); ctx.lineTo(LOGICAL_W/2-16, horizonY);
+  ctx.moveTo(ROAD_X1+30, LOGICAL_H); ctx.lineTo(LOGICAL_W/2+16, horizonY);
+  ctx.stroke();
+
+  const speedNorm = state===STATE.PLAYING ? (player.speed/dynMax()) : 0.3;
+  const dashCount = 12;
+  ctx.fillStyle = '#fff8e7';
+  for(let i=0;i<dashCount;i++){
+    const t = ((i/dashCount) + (bgOffset*0.8*(0.4+speedNorm))%1)%1;
+    const yy = horizonY + t*t*(LOGICAL_H-horizonY);
+    const width = 1.5+t*3;
+    if(t>0.03){ ctx.globalAlpha=t; ctx.fillRect(LOGICAL_W/2-width/2, yy, width, 4+t*7); }
+  }
+  ctx.globalAlpha=1;
+}
+function drawScenery(){
+  const horizonY = LOGICAL_H*0.55;
+  const speedNorm = state===STATE.PLAYING ? (player.speed/dynMax()) : 0.3;
+  for(let side=0; side<2; side++){
+    for(let i=0;i<5;i++){
+      const t = ((i/5) + (bgOffset*0.7*(0.4+speedNorm))%1)%1;
+      const yy = horizonY + t*t*(LOGICAL_H-horizonY);
+      const scale = 0.35+t*1.3;
+      const edgeX = side===0 ? ROAD_X0-30 - (yy-horizonY)*0.05 - 10*scale : ROAD_X1+30 + (yy-horizonY)*0.05 + 10*scale;
+      drawTree(edgeX, yy, scale);
+    }
+  }
+}
+function drawTree(x,y,scale){
+  ctx.fillStyle = '#8a5a34';
+  ctx.fillRect(x-1.5*scale, y-6*scale, 3*scale, 10*scale);
+  ctx.fillStyle = '#4f9e5e';
+  ctx.beginPath(); ctx.arc(x, y-12*scale, 8*scale, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#66b876';
+  ctx.beginPath(); ctx.arc(x-4*scale, y-9*scale, 5*scale, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+4*scale, y-9*scale, 5*scale, 0, Math.PI*2); ctx.fill();
+}
+function drawCard(x,y,w,h,word,special){
+  ctx.save();
+  ctx.translate(x,y);
+  if(special){
+    const pulse = 0.5+0.5*Math.sin(elapsed*6);
+    ctx.globalAlpha = 0.5+pulse*0.3;
+    const glow = ctx.createRadialGradient(0,0,2,0,0,w*0.9);
+    glow.addColorStop(0,'rgba(255,215,106,0.9)'); glow.addColorStop(1,'rgba(255,215,106,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0,0,w*0.9,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = 'rgba(59,42,26,0.18)';
+  ctx.beginPath(); roundRect(ctx,-w/2+2,-h/2+3,w,h,8); ctx.fill();
+
+  if(special){
+    const g = ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);
+    g.addColorStop(0,'#ffe9a8'); g.addColorStop(0.5,'#ffd76a'); g.addColorStop(1,'#fff3c4');
+    ctx.fillStyle = g;
+  } else {
+    ctx.fillStyle = '#fff8e7';
+  }
+  ctx.beginPath(); roundRect(ctx,-w/2,-h/2,w,h,8); ctx.fill();
+  ctx.strokeStyle = special ? '#fff' : '#e8b23d'; ctx.lineWidth = special ? 2.8 : 2.4;
+  ctx.beginPath(); roundRect(ctx,-w/2,-h/2,w,h,8); ctx.stroke();
+
+  if(special){
+    ctx.fillStyle = '#fff';
+    ctx.font = '11px Mali, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('✨', -w/2+9, -h/2+8);
+    ctx.fillText('✨', w/2-9, -h/2+8);
+  }
+  ctx.fillStyle = special ? '#5a2e0a' : '#3b2a1a';
+  ctx.font = '700 15px Mali, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(word, 0, 1);
+  ctx.restore();
+}
+function roundRect(c,x,y,w,h,r){
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+function drawCar(){
+  ctx.save();
+  ctx.translate(player.x, player.y + Math.sin(elapsed*8)*0.5);
+  ctx.rotate(player.tilt);
+  const w=player.w, h=player.h;
+  ctx.fillStyle='rgba(0,0,0,0.18)';
+  ctx.beginPath(); ctx.ellipse(0, h*0.42, w*0.5, 6, 0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#5aa9e6';
+  ctx.beginPath(); roundRect(ctx,-w/2,-h/2,w,h,12); ctx.fill();
+  ctx.fillStyle = '#ff8c6b';
+  ctx.beginPath(); roundRect(ctx,-w/2+3,-h/2+h*0.08,w-6,h*0.32,8); ctx.fill();
+  ctx.fillStyle='#2b2b2b';
+  [[-w/2-2,-h*0.22],[w/2+2,-h*0.22],[-w/2-2,h*0.22],[w/2+2,h*0.22]].forEach(([wx,wy])=>{
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(wx-2,wy-6,4,12,2) : ctx.rect(wx-2,wy-6,4,12); ctx.fill();
+  });
+  ctx.fillStyle='#eaf6ff';
+  ctx.beginPath(); roundRect(ctx,-w*0.28,-h*0.12,w*0.56,h*0.32,6); ctx.fill();
+  ctx.fillStyle='#2b2b2b';
+  ctx.beginPath(); ctx.arc(-w*0.13,h*0.02,2.4,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(w*0.13,h*0.02,2.4,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#2b2b2b'; ctx.lineWidth=1.4; ctx.beginPath();
+  ctx.arc(0,h*0.08,4,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+  ctx.fillStyle='#ffe9a8';
+  ctx.beginPath(); ctx.arc(-w*0.28,-h*0.46,2.6,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(w*0.28,-h*0.46,2.6,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#3b2a1a'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(w*0.32,-h*0.5); ctx.lineTo(w*0.36,-h*0.66); ctx.stroke();
+  ctx.fillStyle='#e8683f';
+  ctx.beginPath(); ctx.moveTo(w*0.36,-h*0.66); ctx.lineTo(w*0.48,-h*0.62); ctx.lineTo(w*0.36,-h*0.58); ctx.closePath(); ctx.fill();
+  // cartoon glossy highlight
+  ctx.globalAlpha=0.35;
+  ctx.fillStyle='#fff';
+  ctx.beginPath(); ctx.ellipse(-w*0.18,-h*0.32, w*0.16, h*0.09, -0.4, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+
+/* ============================== MAIN LOOP ============================== */
+let lastTime = performance.now();
+function loop(now){
+  let dt=(now-lastTime)/1000; lastTime=now; dt=Math.min(dt,0.05);
+  update(dt); render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ============================== UI WIRING ============================== */
+document.getElementById('start-btn').addEventListener('click', ()=>{ Audio_.click(); startGame(); });
+document.getElementById('retry-btn').addEventListener('click', ()=>{ Audio_.click(); startGame(); });
+canvas.addEventListener('click', ()=>{ if(state!==STATE.PLAYING) startGame(); });
+document.getElementById('help-btn').addEventListener('click', ()=>{
+  Audio_.click();
+  document.getElementById('help-overlay').classList.remove('hidden');
+});
+document.getElementById('close-help').addEventListener('click', ()=>{
+  Audio_.click();
+  document.getElementById('help-overlay').classList.add('hidden');
+});
+function toggleMute(){
+  const btn = document.getElementById('mute-btn');
+  const nowMuted = !Audio_.muted;
+  if(!nowMuted) Audio_.click();
+  Audio_.setMuted(nowMuted);
+  btn.textContent = nowMuted ? '🔇' : '🔊';
+}
+document.getElementById('mute-btn').addEventListener('click', toggleMute);
+
+player = { x:(ROAD_X0+ROAD_X1)/2, y:PLAYER_Y, vx:0, tilt:0, speed:PLAYER_CFG.cruiseSpeed, w:PLAYER_CFG.w, h:PLAYER_CFG.h };
+cards=[]; particles=[]; floaters=[];
+
+})();
+</script>
+</body>
+</html>
